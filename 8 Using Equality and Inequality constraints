@@ -1,0 +1,32 @@
+#Using Equality and Inequality constraints
+
+#Multiple optimization packages available with the MathOptInterface and Optims IPNewton solver can hanlde non-linear constraints.
+
+#Optimization.jl provides a simple interface to the define the constraint as a Julia function.
+#Then specify the bounds in the OptimizationFunction to indicate if it's an equality or inequality constraint.
+
+#e.g. Rosenbrock function with the following two constraints: x1^2 + x2^2 <= 0.8, -1.0 <= x1 * x2 <= 2.0.
+
+using Pkg
+
+Pkg.add("OptimizationMOI")
+Pkg.add("Ipopt")
+
+using Optimization, OptimizationMOI, OptimizationOptimJL, Ipopt
+using ForwardDiff, ModelingToolkit
+
+rosenbrock(x, p) = (p[1] - x[1])^2 + p[2] * (x[2] - x[1]^2)^2
+x0 = zeros(2)
+_p = [1.0, 1.0]
+
+# Next we define the sum of the square and the product of the optimization variables as the constraint variables.
+cons(res, x, p) = (res .= [x[1]^2 + x[2]^2, x[1] * x[2]])
+
+#cons is a generic function with one method.
+
+#We will use the IPNewton solve from Optim to solve the problem.
+
+optprob = OptimizationFunction(rosenbrock, Optimization.AutoForwardDiff(), cons = cons)
+prob  = OptimizationProblem(optprob, x0, _p, lcons = [-Inf, -1.0], ucons = [0.8, 2.0])
+sol = solve(prob, IPNewton())
+
